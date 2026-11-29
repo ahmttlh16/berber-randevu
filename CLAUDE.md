@@ -3,9 +3,8 @@
 FastAPI + PostgreSQL (Neon) ile berber randevu API'si. Geliştirme ortamı Windows ve PowerShell.
 Docker kullanılmaz, yerel PostgreSQL yoktur.
 
-> Durum: Adım 2 (altyapı), Adım 3 (modeller, ilk migration), Adım 4 (kimlik doğrulama, admin yönetimi,
-> seed) ve Adım 5 (boş saatler, randevular, eşzamanlılık testleri) tamamlandı. Planlanan endpoint'lerin
-> hepsi yazıldı. Kullanıcı istemeden yeni bir adıma geçme.
+> Durum: proje tamamlandı, planlanan endpoint'lerin hepsi yazıldı. Kurulum ve kullanım `README.md`
+> içindedir. Kullanıcı istemeden yeni özellik ekleme.
 
 ## Gizli bilgiler
 
@@ -45,13 +44,14 @@ Docker kullanılmaz, yerel PostgreSQL yoktur.
 ```
 berber-randevu/
 ├── app/
-│   ├── main.py            # FastAPI uygulaması, router ve hata yakalayıcı kayıtları
+│   ├── main.py            # FastAPI uygulaması ve router kayıtları
 │   ├── core/              # config.py, database.py, security.py, clock.py, rules.py, exceptions.py
 │   ├── models/            # SQLModel tabloları
 │   ├── schemas/           # istek/yanıt şemaları
 │   ├── services/          # tüm iş mantığı
 │   ├── api/
-│   │   ├── deps.py        # oturum, geçerli kullanıcı ve admin bağımlılıkları
+│   │   ├── deps.py        # oturum, geçerli kullanıcı, müşteri ve admin bağımlılıkları
+│   │   ├── errors.py      # hata yakalayıcılar ve ortak hata biçimi
 │   │   └── routers/       # yalnızca HTTP katmanı
 │   └── scripts/           # seed.py
 ├── alembic/               # env.py, versions/
@@ -62,6 +62,7 @@ berber-randevu/
 ├── requirements-dev.txt   # requirements.txt + test paketleri
 ├── .env.example
 ├── .gitignore
+├── README.md
 └── CLAUDE.md
 ```
 
@@ -72,7 +73,7 @@ berber-randevu/
 - İş mantığı yalnızca `app/services/` içinde bulunur. Router isteği alır, servisi çağırır ve yanıtı döndürür.
   Router içinde sorgu, iş kuralı veya `commit` bulunmaz.
 - Servisler FastAPI'ye bağımlı değildir ve `HTTPException` fırlatmaz. `core/exceptions.py` içindeki
-  alan hatalarını fırlatır, HTTP koduna dönüşüm `main.py` içindeki yakalayıcılarda yapılır.
+  alan hatalarını fırlatır, HTTP koduna dönüşüm `api/errors.py` içindeki yakalayıcılarda yapılır.
 - Transaction'ı servis yönetir. Bir iş işlemi tek transaction'dır, hata olursa rollback yapılır.
 - Tablo modelleri (`table=True`) girdi doğrulamaz ve doğrudan istek/yanıt olarak kullanılmaz.
   Doğrulama `schemas/` içindedir. `hashed_password` hiçbir yanıtta yer almaz.
@@ -86,8 +87,10 @@ berber-randevu/
 - İş kurallarında şu anki zaman `clock.utc_now()` ile alınır, testler saati burada sabitler.
 - Süre sınırları (15 dk adım, 30 gün, 2 saat) `core/rules.py` içindedir. Boş saat listesi ve randevu
   oluşturma, `services/availability.py` içindeki aynı uygunluk kontrollerini kullanır.
-- Kod tanımlayıcıları İngilizce, uygulamanın hata mesajları Türkçedir. Pydantic'in standart doğrulama
-  mesajları İngilizce kalır.
+- Bütün hatalar `{"detail": "..."}` biçimindedir, alan doğrulama hatalarına (422) `errors` listesi eklenir.
+  Yeni endpoint'ler döndürebilecekleri hataları `responses=error_responses(...)` ile belirtir.
+- Kod tanımlayıcıları İngilizce, hata mesajları Türkçedir. Yeni bir Pydantic doğrulama türü
+  kullanılırsa mesajı `api/errors.py` içine eklenir.
 
 ## Veritabanı kuralları
 
@@ -140,7 +143,7 @@ CONSTRAINT ex_appointments_barber_overlap EXCLUDE USING gist (
 
 ## Komutlar (PowerShell, proje kökünde)
 
-Sanal ortamı etkinleştirmek gerekmez. Komutlar ilgili dosyalar oluşturulduktan sonra çalışır.
+Sanal ortamı etkinleştirmek gerekmez.
 
 ```powershell
 # Kurulum

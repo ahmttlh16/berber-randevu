@@ -12,6 +12,8 @@ from app.models import Appointment, AppointmentStatus, TimeOff, WorkingHour
 from app.services.barber import get_active_barber
 from app.services.catalog import get_active_service
 
+SLOT_TAKEN = "Seçilen saat dolu"
+
 
 @dataclass(frozen=True)
 class Slot:
@@ -85,7 +87,7 @@ def find_slot_problem(schedule: DaySchedule, slot: Slot) -> str | None:
     if not any(interval.contains(slot) for interval in schedule.working):
         return "Seçilen saat berberin çalışma saatlerine uymuyor"
     if any(booked.overlaps(slot) for booked in schedule.booked):
-        return "Seçilen saat dolu"
+        return SLOT_TAKEN
     return None
 
 

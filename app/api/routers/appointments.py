@@ -3,6 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Query, status
 
 from app.api.deps import CurrentCustomer, CurrentUser, PathId, SessionDep
+from app.api.errors import error_responses
 from app.schemas.appointment import (
     AppointmentCreate,
     AppointmentFilters,
@@ -10,10 +11,18 @@ from app.schemas.appointment import (
 )
 from app.services import appointment as appointment_service
 
-router = APIRouter(prefix="/appointments", tags=["appointments"])
+router = APIRouter(
+    prefix="/appointments",
+    tags=["appointments"],
+    responses=error_responses(401),
+)
 
 
-@router.post("", status_code=status.HTTP_201_CREATED)
+@router.post(
+    "",
+    status_code=status.HTTP_201_CREATED,
+    responses=error_responses(403, 404, 409, 422),
+)
 def create_appointment(
     data: AppointmentCreate, customer: CurrentCustomer, session: SessionDep
 ) -> AppointmentRead:
@@ -22,7 +31,7 @@ def create_appointment(
     )
 
 
-@router.get("")
+@router.get("", responses=error_responses(403, 422))
 def list_appointments(
     filters: Annotated[AppointmentFilters, Query()],
     user: CurrentUser,
@@ -33,7 +42,7 @@ def list_appointments(
     return [AppointmentRead.model_validate(item) for item in appointments]
 
 
-@router.get("/{appointment_id}")
+@router.get("/{appointment_id}", responses=error_responses(404, 422))
 def get_appointment(
     appointment_id: PathId, user: CurrentUser, session: SessionDep
 ) -> AppointmentRead:
@@ -42,7 +51,7 @@ def get_appointment(
     )
 
 
-@router.post("/{appointment_id}/cancel")
+@router.post("/{appointment_id}/cancel", responses=error_responses(404, 409, 422))
 def cancel_appointment(
     appointment_id: PathId, user: CurrentUser, session: SessionDep
 ) -> AppointmentRead:

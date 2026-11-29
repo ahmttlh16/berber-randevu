@@ -17,7 +17,13 @@ from app.services.seed import seed_database
 
 
 def main() -> int:
-    settings = get_settings()
+    try:
+        settings = get_settings()
+    except ValidationError as exc:
+        # Girilen değerler yazdırılmaz, yalnızca hatalı ayarların adı gösterilir.
+        names = {str(error["loc"][0]).upper() for error in exc.errors()}
+        print(f"HATA: .env ayarları eksik veya hatalı: {', '.join(sorted(names))}")
+        return 1
     if settings.admin_password is None:
         print("HATA: .env dosyasında ADMIN_PASSWORD tanımlı değil.")
         return 1

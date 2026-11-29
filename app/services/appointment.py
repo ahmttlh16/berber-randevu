@@ -21,7 +21,6 @@ from app.services.catalog import SERVICE_NOT_FOUND
 from app.services.db_errors import is_deadlock, is_exclusion_violation
 
 MAX_CREATE_ATTEMPTS = 3
-APPOINTMENT_NOT_FOUND = "Randevu bulunamadı"
 
 
 def create_appointment(
@@ -83,7 +82,7 @@ def _create_once(
         session.rollback()
         # Kontrolden sonra başka bir istek aynı saati almış olabilir.
         if is_exclusion_violation(exc, BARBER_OVERLAP_CONSTRAINT):
-            raise ConflictError("Seçilen saat dolu") from None
+            raise ConflictError(availability.SLOT_TAKEN) from None
         raise
     session.refresh(appointment)
     return appointment
@@ -162,5 +161,5 @@ def _find_appointment(
         query = query.with_for_update().execution_options(populate_existing=True)
     appointment = session.exec(query).first()
     if appointment is None:
-        raise NotFoundError(APPOINTMENT_NOT_FOUND)
+        raise NotFoundError("Randevu bulunamadı")
     return appointment

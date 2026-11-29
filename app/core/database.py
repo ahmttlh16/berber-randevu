@@ -13,6 +13,8 @@ def get_engine() -> Engine:
         to_psycopg_url(get_settings().database_url),
         # Neon boştayken uyuyabilir, kopmuş bağlantılar kullanılmadan önce yenilenir.
         pool_pre_ping=True,
+        # Sorgu değerleri (ör. e-posta, şifre hash'i) hata loglarına yazılmaz.
+        hide_parameters=True,
         connect_args={"connect_timeout": 10},
     )
 

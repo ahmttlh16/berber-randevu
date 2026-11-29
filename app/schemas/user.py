@@ -1,10 +1,14 @@
-from datetime import datetime
 from typing import Annotated
 
 from pydantic import EmailStr, Field, SecretStr, StringConstraints, field_validator
 
 from app.models import UserRole
-from app.schemas.common import NameStr, RequestModel, ResponseModel
+from app.schemas.common import (
+    LocalDateTime,
+    NameStr,
+    RequestModel,
+    ResponseModel,
+)
 
 PhoneStr = Annotated[
     str,
@@ -32,4 +36,4 @@ class UserRead(ResponseModel):
     full_name: str
     phone: str
     role: UserRole
-    created_at: datetime
+    created_at: LocalDateTime

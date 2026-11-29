@@ -83,3 +83,20 @@ def test_seed_script_stops_before_connecting_on_invalid_password(
     output = capsys.readouterr().out
     assert "ADMIN_PASSWORD" in output
     assert "kisa" not in output
+
+
+def test_seed_script_hides_invalid_setting_values(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def invalid_settings() -> Settings:
+        return Settings(
+            _env_file=None,
+            database_url="mysql://u:gizli@localhost/app",
+            jwt_secret_key="gizli",
+        )
+
+    monkeypatch.setattr(seed_script, "get_settings", invalid_settings)
+    assert seed_script.main() == 1
+    output = capsys.readouterr().out
+    assert "DATABASE_URL, JWT_SECRET_KEY" in output
+    assert "gizli" not in output

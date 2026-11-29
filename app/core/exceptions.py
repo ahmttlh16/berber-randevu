@@ -9,7 +9,7 @@ class AppError(Exception):
 
 
 class DatabaseUnavailableError(AppError):
-    default_message = "Veritabanına ulaşılamıyor"
+    default_message = "Veritabanına şu anda ulaşılamıyor, lütfen tekrar deneyin"
 
 
 class AuthenticationError(AppError):

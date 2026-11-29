@@ -35,6 +35,7 @@ def test_register_login_and_me(client: TestClient, session: Session) -> None:
     assert response.status_code == 201
     assert response.json()["email"] == "musteri@example.com"
     assert response.json()["role"] == "customer"
+    assert response.json()["created_at"].endswith("+03:00")
     assert "password" not in response.text
 
     stored = session.exec(
