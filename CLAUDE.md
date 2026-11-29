@@ -1,0 +1,159 @@
+# Berber Randevu Sistemi: Backend
+
+FastAPI + PostgreSQL (Neon) ile berber randevu API'si. Geliştirme ortamı Windows ve PowerShell.
+Docker kullanılmaz, yerel PostgreSQL yoktur.
+
+> Durum: plan onaylandı, Adım 2 (altyapı ve `/health`) yazıldı. Aşağıdaki yapı hedeftir, bazı dosyalar
+> sonraki adımlarda eklenecek. Kullanıcı istemeden sonraki adıma geçme.
+
+## Gizli bilgiler
+
+- `.env` dosyasını asla commit'leme. Okuma, ekrana yazdırma, loglama. `cat .env`, `Get-Content .env` veya
+  `print(settings)` gibi komutlar da buna dahildir. Dosyanın varlığı `Test-Path .env` ile kontrol edilir.
+- Yeni bir değişken gerekiyorsa `.env` dosyasını değiştirme. Adını kullanıcıya söyle ve değersiz olarak
+  `.env.example` dosyasına ekle.
+- Git deposu açılırsa ilk commit'ten önce `.gitignore` içinde `.env` ve `.venv/` bulunmalı.
+  `.env.example` commit'lenir.
+- `Settings` sınıfında adresler ve anahtarlar `SecretStr` olur. `extra="ignore"` ve
+  `hide_input_in_errors=True` kullanılır.
+- Bağlantı adresini hata mesajına, assert'e veya loga koyma. pytest'i `--showlocals` / `-l` ile çalıştırma.
+
+| Değişken | Açıklama |
+|---|---|
+| `DATABASE_URL` | Uygulamanın Neon veritabanı (zorunlu) |
+| `TEST_DATABASE_URL` | Test veritabanı (yalnızca testlerde zorunlu) |
+| `JWT_SECRET_KEY` | JWT imza anahtarı (zorunlu, en az 32 bayt rastgele) |
+
+## Teknoloji yığını
+
+- Python 3.13, FastAPI, Uvicorn
+- SQLModel (SQLAlchemy 2), Alembic, psycopg 3 (`psycopg[binary]`)
+- pydantic-settings
+- Yardımcı paketler: PyJWT, `pwdlib[argon2]` (parola hash), `email-validator`,
+  `python-multipart` (login formu), `tzdata` (Windows'ta `zoneinfo` için gerekli)
+- Test: pytest, httpx (FastAPI `TestClient` üzerinden)
+- Windows Akıllı Uygulama Denetimi açıktır ve SQLAlchemy'nin derlenmiş paketini engeller. Bu yüzden
+  `requirements.txt`, SQLAlchemy'nin resmi saf Python paketini (`py3-none-any`) adres ve SHA-256 ile sabitler.
+  Sürüm yükseltirken de bu paket türünü kullan. Korumayı kapatma veya atlatma. Başka bir paket
+  engellenirse kullanıcıya bildir.
+
+## Klasör yapısı
+
+```
+berber-randevu/
+├── app/
+│   ├── main.py            # FastAPI uygulaması, router ve hata yakalayıcı kayıtları
+│   ├── core/              # config.py, database.py, security.py, exceptions.py
+│   ├── models/            # SQLModel tabloları
+│   ├── schemas/           # istek/yanıt şemaları
+│   ├── services/          # tüm iş mantığı
+│   ├── api/
+│   │   ├── deps.py        # oturum, geçerli kullanıcı ve admin bağımlılıkları
+│   │   └── routers/       # yalnızca HTTP katmanı
+│   └── scripts/           # create_admin.py
+├── alembic/               # env.py, versions/
+├── tests/                 # conftest.py, api/, services/
+├── alembic.ini
+├── pytest.ini
+├── requirements.txt
+├── requirements-dev.txt   # requirements.txt + test paketleri
+├── .env.example
+├── .gitignore
+└── CLAUDE.md
+```
+
+## Kod kuralları
+
+- Type hint zorunludur: testler dahil her fonksiyonun parametreleri ve dönüş tipi yazılır.
+  Gerekçesiz `Any` kullanılmaz.
+- İş mantığı yalnızca `app/services/` içinde bulunur. Router isteği alır, servisi çağırır ve yanıtı döndürür.
+  Router içinde sorgu, iş kuralı veya `commit` bulunmaz.
+- Servisler FastAPI'ye bağımlı değildir ve `HTTPException` fırlatmaz. `core/exceptions.py` içindeki
+  alan hatalarını fırlatır, HTTP koduna dönüşüm `main.py` içindeki yakalayıcılarda yapılır.
+- Transaction'ı servis yönetir. Bir iş işlemi tek transaction'dır, hata olursa rollback yapılır.
+- Tablo modelleri (`table=True`) girdi doğrulamaz ve doğrudan istek/yanıt olarak kullanılmaz.
+  Doğrulama `schemas/` içindedir. `hashed_password` hiçbir yanıtta yer almaz.
+- İlişki içeren model dosyalarında `from __future__ import annotations` kullanılmaz (SQLModel ilişkilerini bozar).
+- Endpoint'ler ve veritabanı erişimi senkrondur (`def`, `Session`). Async psycopg, Windows'un varsayılan
+  `ProactorEventLoop`'u ile çalışmaz.
+- Kod tanımlayıcıları İngilizce, kullanıcıya dönen hata mesajları Türkçedir.
+
+## Veritabanı kuralları
+
+- Şema yalnızca Alembic ile değişir. Uygulamada ve testlerde `create_all()` kullanılmaz.
+- Autogenerate çıktısı uygulanmadan önce okunur. `btree_gist` eklentisi ve exclusion constraint
+  migration'a elle yazılır. Uygulanmış bir migration değiştirilmez, yenisi eklenir.
+- `postgresql://` adresleri kodda `postgresql+psycopg://` biçimine çevrilir, `sslmode=require` korunur.
+- Neon boştayken uyuyabildiği için engine'de `pool_pre_ping=True` kullanılır.
+- Alembic adresi `alembic.ini` dosyasından almaz. `env.py`, testlerin verdiği bağlantıyı kullanır,
+  bağlantı verilmemişse `DATABASE_URL` ile bağlanır. `alembic.ini` yalnızca ASCII karakter içerir.
+- Anlar `timestamptz` olarak saklanır. İstekteki tarih-saatlerde UTC farkı zorunludur.
+  Çalışma saatleri ve izin günleri `Europe/Istanbul` saatine göre yorumlanır.
+- Para `Decimal` / `NUMERIC(10,2)` ile tutulur, `float` kullanılmaz.
+
+### Randevu çakışması
+
+Son söz veritabanınındır. Servisteki ön kontrol yalnızca anlaşılır hata mesajı içindir,
+constraint'in yerine geçmez ve constraint kaldırılmaz:
+
+```sql
+CONSTRAINT ex_appointments_barber_overlap EXCLUDE USING gist (
+    barber_id WITH =,
+    tstzrange(starts_at, ends_at, '[)') WITH &&
+) WHERE (status = 'booked')
+```
+
+- `[)` sayesinde 10:00-10:30 ve 10:30-11:00 randevuları çakışmaz. İptal edilen randevu saati kapatmaz.
+- `IntegrityError` yalnızca asıl hata psycopg `ExclusionViolation` ise ve constraint adı eşleşiyorsa
+  409'a çevrilir. Diğer bütünlük hataları çakışma gibi gösterilmez.
+- Eşzamanlı eklemelerde PostgreSQL bunun yerine deadlock (`DeadlockDetected`) bildirebilir. Bu durumda
+  rollback yapılır ve işlem sınırlı sayıda yeniden denenir.
+- Randevu oluşturma, berber satırını `FOR SHARE` ile kilitler. Çalışma saati, izin ve pasifleştirme
+  işlemleri `FOR UPDATE` kullanır. Kontroller kilit alındıktan sonra yapılır.
+
+## Test kuralları
+
+- **Testler SADECE `TEST_DATABASE_URL` üzerinde çalışır.** `DATABASE_URL` yedek olarak kullanılmaz.
+- `tests/conftest.py`, veritabanına bağlanmadan önce şu durumlarda testleri durdurur:
+  - `TEST_DATABASE_URL` tanımlı değilse,
+  - iki adres aynı veritabanını gösteriyorsa. Karşılaştırma ham metinle değil, host (`-pooler` eki
+    çıkarılarak), port ve veritabanı adıyla yapılır.
+- Uygulamanın oturum bağımlılığı ve Alembic, testlerde test veritabanına yönlendirilir.
+  Bu yönlendirme doğrulanmadan migration veya temizlik çalıştırılmaz.
+- Şema `alembic upgrade head` ile kurulur, böylece exclusion constraint de test edilir.
+- Normal testler geri alınan bir transaction içinde çalışır. Eşzamanlılık testleri ayrı bağlantılar ve
+  gerçek commit kullanır, ardından yalnızca test veritabanını temizler.
+- SQLite veya sahte veritabanı kullanılmaz. Testler aynı test veritabanında paralel çalıştırılmaz.
+- Her iş kuralının başarılı ve başarısız durumları test edilir. Çakışma constraint'i, servisteki ön kontrol
+  atlanarak da test edilir. Zamana bağlı testlerde saat sabitlenir.
+
+## Komutlar (PowerShell, proje kökünde)
+
+Sanal ortamı etkinleştirmek gerekmez. Komutlar ilgili dosyalar oluşturulduktan sonra çalışır.
+
+```powershell
+# Kurulum
+py -3.13 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+
+# Migration (DATABASE_URL üzerinde çalışır, upgrade öncesinde kullanıcıdan onay al)
+.\.venv\Scripts\python.exe -m alembic revision --autogenerate -m "aciklama"
+.\.venv\Scripts\python.exe -m alembic upgrade head
+
+# İlk admin (DATABASE_URL'e yazar, parolayı gizli olarak sorar, kullanıcı kendisi çalıştırır)
+.\.venv\Scripts\python.exe -m app.scripts.create_admin
+
+# Uygulama (Swagger: http://127.0.0.1:8000/docs)
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
+
+# Testler (yalnızca TEST_DATABASE_URL)
+.\.venv\Scripts\python.exe -m pytest
+.\.venv\Scripts\python.exe -m pytest tests/api/test_appointments.py -v
+```
+
+## Çalışma şekli
+
+- Onaylanan kapsamın dışına çıkma. İş kuralı veya şema değişikliği gerekiyorsa önce sor.
+- `DATABASE_URL` üzerinde veri silen veya şemayı geri alan bir işlemi (`downgrade`, `DROP`, `TRUNCATE`)
+  açık onay olmadan çalıştırma.
+- Testleri çalıştırmadan işi tamamlandı sayma. Çalıştırılamayan testleri açıkça belirt.

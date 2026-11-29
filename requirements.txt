@@ -1,0 +1,14 @@
+fastapi==0.165.0
+uvicorn==0.55.0
+sqlmodel==0.0.50
+# SQLAlchemy 2.1.9, resmi saf Python paketi (derlenmis dosya icermez).
+# Windows Akilli Uygulama Denetimi, varsayilan paketteki .pyd dosyasini engelliyor.
+SQLAlchemy @ https://files.pythonhosted.org/packages/7a/ee/9926603a1f7e88b41bc0d1e068e889fc84981553fb4e6037426d6b174da3/sqlalchemy-2.1.9-py3-none-any.whl#sha256=449fed5c2caa3b278cc57499d09db001fb3f28dc7f18affc48142aee4dcc0cdf
+alembic==1.20.1
+psycopg[binary]==3.3.9
+pydantic-settings==2.16.3
+PyJWT==2.15.1
+pwdlib[argon2]==0.4.2
+email-validator==2.4.0
+python-multipart==0.0.34
+tzdata==2026.6
