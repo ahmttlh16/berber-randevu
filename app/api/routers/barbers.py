@@ -1,6 +1,9 @@
-from fastapi import APIRouter, Depends, status
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Query, status
 
 from app.api.deps import IncludeInactive, PathId, SessionDep, require_admin
+from app.schemas.availability import AvailabilityRead, SlotRead
 from app.schemas.barber import (
     BarberCreate,
     BarberDetail,
@@ -10,6 +13,8 @@ from app.schemas.barber import (
     TimeOffRead,
     WorkingHoursReplace,
 )
+from app.schemas.common import CalendarDate, RecordId
+from app.services import availability as availability_service
 from app.services import barber as barber_service
 
 public_router = APIRouter(prefix="/barbers", tags=["barbers"])
@@ -33,6 +38,25 @@ def list_barbers(
 def get_barber(barber_id: PathId, session: SessionDep) -> BarberDetail:
     return BarberDetail.model_validate(
         barber_service.get_active_barber(session, barber_id)
+    )
+
+
+@public_router.get("/{barber_id}/availability")
+def get_availability(
+    barber_id: PathId,
+    day: Annotated[CalendarDate, Query(alias="date")],
+    service_id: Annotated[RecordId, Query()],
+    session: SessionDep,
+) -> AvailabilityRead:
+    """Seçilen hizmet için o günkü boş saatler. Saat ayırmaz."""
+    slots = availability_service.list_available_slots(
+        session, barber_id, service_id, day
+    )
+    return AvailabilityRead(
+        barber_id=barber_id,
+        service_id=service_id,
+        date=day,
+        slots=[SlotRead.model_validate(slot) for slot in slots],
     )
 
 

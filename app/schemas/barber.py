@@ -3,11 +3,14 @@ from typing import Annotated, Literal, Self
 
 from pydantic import Field, StringConstraints, field_validator, model_validator
 
-from app.schemas.common import NameStr, RequestModel, ResponseModel
+from app.core.rules import SLOT_MINUTES
+from app.schemas.common import (
+    CalendarDate,
+    NameStr,
+    RequestModel,
+    ResponseModel,
+)
 
-SLOT_MINUTES = 15
-
-TimeOffDate = Annotated[date, Field(ge=date(2000, 1, 1), le=date(2100, 12, 31))]
 ReasonStr = Annotated[
     str,
     StringConstraints(
@@ -82,8 +85,8 @@ class BarberDetail(BarberRead):
 
 
 class TimeOffCreate(RequestModel):
-    start_date: TimeOffDate
-    end_date: TimeOffDate
+    start_date: CalendarDate
+    end_date: CalendarDate
     reason: ReasonStr | None = None
 
     @model_validator(mode="after")

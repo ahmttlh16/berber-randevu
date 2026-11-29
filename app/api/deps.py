@@ -1,11 +1,12 @@
 from typing import Annotated
 
-from fastapi import Depends, Path, Query
+from fastapi import Depends, Query
 from fastapi.security import OAuth2PasswordBearer
 from sqlmodel import Session
 
 from app.core.database import get_session
 from app.models import User
+from app.schemas.common import RecordId
 from app.services import auth as auth_service
 
 # auto_error kapalı: eksik token hatasını servis Türkçe mesajla verir.
@@ -15,8 +16,7 @@ oauth2_scheme = OAuth2PasswordBearer(
 
 SessionDep = Annotated[Session, Depends(get_session)]
 TokenDep = Annotated[str | None, Depends(oauth2_scheme)]
-# Üst sınır, PostgreSQL INTEGER sütununun sınırıdır.
-PathId = Annotated[int, Path(ge=1, le=2_147_483_647)]
+PathId = RecordId
 
 
 def get_current_user(session: SessionDep, token: TokenDep) -> User:
@@ -29,6 +29,14 @@ CurrentUser = Annotated[User, Depends(get_current_user)]
 def require_admin(user: CurrentUser) -> User:
     auth_service.ensure_admin(user)
     return user
+
+
+def require_customer(user: CurrentUser) -> User:
+    auth_service.ensure_customer(user)
+    return user
+
+
+CurrentCustomer = Annotated[User, Depends(require_customer)]
 
 
 def get_include_inactive(

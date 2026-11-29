@@ -1,5 +1,5 @@
 from collections.abc import Sequence
-from datetime import date, datetime, time, timedelta
+from datetime import datetime, timedelta
 
 from sqlmodel import Session, col, delete, select
 
@@ -47,7 +47,7 @@ def create_barber(session: Session, data: BarberCreate) -> Barber:
 
 
 def update_barber(session: Session, barber_id: int, data: BarberUpdate) -> Barber:
-    barber = _lock_barber(session, barber_id)
+    barber = lock_barber(session, barber_id)
     for field, value in data.model_dump(exclude_none=True).items():
         setattr(barber, field, value)
     session.commit()
@@ -56,7 +56,7 @@ def update_barber(session: Session, barber_id: int, data: BarberUpdate) -> Barbe
 
 
 def deactivate_barber(session: Session, barber_id: int) -> None:
-    barber = _lock_barber(session, barber_id)
+    barber = lock_barber(session, barber_id)
     if _has_future_appointment(session, barber_id):
         raise ConflictError("Gelecek randevusu olan berber pasifleştirilemez")
     barber.is_active = False
@@ -67,7 +67,7 @@ def replace_working_hours(
     session: Session, barber_id: int, data: WorkingHoursReplace
 ) -> Barber:
     """Haftalık programı değiştirir. Mevcut randevular etkilenmez."""
-    barber = _lock_barber(session, barber_id)
+    barber = lock_barber(session, barber_id)
     # Eski satırlar önce silinir, yoksa yeni satırlar unique constraint'e takılabilir.
     session.exec(delete(WorkingHour).where(col(WorkingHour.barber_id) == barber_id))
     session.add_all(
@@ -92,12 +92,12 @@ def list_time_offs(session: Session, barber_id: int) -> Sequence[TimeOff]:
 def add_time_off(
     session: Session, barber_id: int, data: TimeOffCreate
 ) -> TimeOff:
-    _lock_barber(session, barber_id)
+    lock_barber(session, barber_id)
     if _has_future_appointment(
         session,
         barber_id,
-        from_time=_start_of_day(data.start_date),
-        until_time=_start_of_day(data.end_date + timedelta(days=1)),
+        from_time=clock.local_datetime(data.start_date),
+        until_time=clock.local_datetime(data.end_date + timedelta(days=1)),
     ):
         raise ConflictError("Bu tarihlerde berberin randevusu var")
     time_off = TimeOff(barber_id=barber_id, **data.model_dump())
@@ -108,7 +108,7 @@ def add_time_off(
 
 
 def delete_time_off(session: Session, barber_id: int, time_off_id: int) -> None:
-    _lock_barber(session, barber_id)
+    lock_barber(session, barber_id)
     time_off = session.get(TimeOff, time_off_id)
     if time_off is None or time_off.barber_id != barber_id:
         raise NotFoundError("İzin bulunamadı")
@@ -116,21 +116,23 @@ def delete_time_off(session: Session, barber_id: int, time_off_id: int) -> None:
     session.commit()
 
 
-def _lock_barber(session: Session, barber_id: int) -> Barber:
-    """Berber satırını kilitler, eşzamanlı randevu oluşturma işlemleri bekler."""
+def lock_barber(
+    session: Session, barber_id: int, *, shared: bool = False
+) -> Barber:
+    """Berber satırını transaction sonuna kadar kilitler.
+
+    Randevu oluşturma paylaşımlı kilit (FOR SHARE), yönetim işlemleri FOR UPDATE
+    kullanır. Randevular birbirini değil, yalnızca yönetim işlemlerini bekler.
+    """
     barber = session.exec(
         select(Barber)
         .where(Barber.id == barber_id)
-        .with_for_update()
+        .with_for_update(read=shared)
         .execution_options(populate_existing=True)
     ).first()
     if barber is None:
         raise NotFoundError(BARBER_NOT_FOUND)
     return barber
-
-
-def _start_of_day(day: date) -> datetime:
-    return datetime.combine(day, time.min, tzinfo=clock.APP_TIMEZONE)
 
 
 def _has_future_appointment(

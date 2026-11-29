@@ -24,5 +24,9 @@ class NotFoundError(AppError):
     default_message = "Kayıt bulunamadı"
 
 
+class InvalidRequestError(AppError):
+    default_message = "İstek geçersiz"
+
+
 class ConflictError(AppError):
     default_message = "İşlem mevcut kayıtlarla çakışıyor"

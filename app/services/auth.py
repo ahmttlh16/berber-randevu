@@ -72,6 +72,11 @@ def get_user_from_token(session: Session, token: str | None) -> User:
     return user
 
 
+def ensure_customer(user: User) -> None:
+    if user.role != UserRole.CUSTOMER:
+        raise PermissionDeniedError("Randevuyu yalnızca müşteriler oluşturabilir")
+
+
 def ensure_admin(user: User) -> None:
     if user.role != UserRole.ADMIN:
         raise PermissionDeniedError

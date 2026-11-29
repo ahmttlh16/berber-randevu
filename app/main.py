@@ -5,13 +5,14 @@ from fastapi import APIRouter, FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
-from app.api.routers import auth, barbers, health, services, users
+from app.api.routers import appointments, auth, barbers, health, services, users
 from app.core.database import get_engine
 from app.core.exceptions import (
     AppError,
     AuthenticationError,
     ConflictError,
     DatabaseUnavailableError,
+    InvalidRequestError,
     NotFoundError,
     PermissionDeniedError,
 )
@@ -21,6 +22,7 @@ ERROR_STATUS_CODES: dict[type[AppError], int] = {
     PermissionDeniedError: status.HTTP_403_FORBIDDEN,
     NotFoundError: status.HTTP_404_NOT_FOUND,
     ConflictError: status.HTTP_409_CONFLICT,
+    InvalidRequestError: 422,
     DatabaseUnavailableError: status.HTTP_503_SERVICE_UNAVAILABLE,
 }
 
@@ -75,6 +77,7 @@ api_router.include_router(barbers.public_router)
 api_router.include_router(barbers.admin_router)
 api_router.include_router(services.public_router)
 api_router.include_router(services.admin_router)
+api_router.include_router(appointments.router)
 
 app.include_router(health.router)
 app.include_router(api_router)

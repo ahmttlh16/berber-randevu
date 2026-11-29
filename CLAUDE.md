@@ -3,9 +3,9 @@
 FastAPI + PostgreSQL (Neon) ile berber randevu API'si. Geliştirme ortamı Windows ve PowerShell.
 Docker kullanılmaz, yerel PostgreSQL yoktur.
 
-> Durum: Adım 2 (altyapı), Adım 3 (modeller, ilk migration) ve Adım 4 (kimlik doğrulama, admin yönetimi,
-> seed, testler) tamamlandı. Randevu ve boş saat endpoint'leri henüz yok.
-> Kullanıcı istemeden sonraki adıma geçme.
+> Durum: Adım 2 (altyapı), Adım 3 (modeller, ilk migration), Adım 4 (kimlik doğrulama, admin yönetimi,
+> seed) ve Adım 5 (boş saatler, randevular, eşzamanlılık testleri) tamamlandı. Planlanan endpoint'lerin
+> hepsi yazıldı. Kullanıcı istemeden yeni bir adıma geçme.
 
 ## Gizli bilgiler
 
@@ -46,7 +46,7 @@ Docker kullanılmaz, yerel PostgreSQL yoktur.
 berber-randevu/
 ├── app/
 │   ├── main.py            # FastAPI uygulaması, router ve hata yakalayıcı kayıtları
-│   ├── core/              # config.py, database.py, security.py, clock.py, exceptions.py
+│   ├── core/              # config.py, database.py, security.py, clock.py, rules.py, exceptions.py
 │   ├── models/            # SQLModel tabloları
 │   ├── schemas/           # istek/yanıt şemaları
 │   ├── services/          # tüm iş mantığı
@@ -55,7 +55,7 @@ berber-randevu/
 │   │   └── routers/       # yalnızca HTTP katmanı
 │   └── scripts/           # seed.py
 ├── alembic/               # env.py, versions/
-├── tests/                 # conftest.py, db_guard.py, api/, services/
+├── tests/                 # conftest.py, db_guard.py, factories.py, api/, services/
 ├── alembic.ini
 ├── pytest.ini
 ├── requirements.txt
@@ -84,6 +84,8 @@ berber-randevu/
 - İstek şemaları `RequestModel`, yanıt şemaları `ResponseModel` sınıfından türetilir. Doğrulama hataları
   gönderilen değerleri (ör. şifreyi) yanıtta geri döndürmez.
 - İş kurallarında şu anki zaman `clock.utc_now()` ile alınır, testler saati burada sabitler.
+- Süre sınırları (15 dk adım, 30 gün, 2 saat) `core/rules.py` içindedir. Boş saat listesi ve randevu
+  oluşturma, `services/availability.py` içindeki aynı uygunluk kontrollerini kullanır.
 - Kod tanımlayıcıları İngilizce, uygulamanın hata mesajları Türkçedir. Pydantic'in standart doğrulama
   mesajları İngilizce kalır.
 
