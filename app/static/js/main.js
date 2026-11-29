@@ -5,17 +5,18 @@ import { el, loadInto, showToast } from "./ui.js";
 import { adminAppointmentsView } from "./views/admin-appointments.js";
 import { adminCatalogView } from "./views/admin-catalog.js";
 import { loginView, registerView } from "./views/auth.js";
-import { bookingView, forgetPendingBooking } from "./views/booking.js";
+import { bookingView, resetBooking } from "./views/booking.js";
 import { myAppointmentsView } from "./views/my-appointments.js";
 
 // `roles`: sayfayı görebilenler. Bu kontrol yalnızca arayüz içindir, yetkiyi API denetler.
+// `layout`: styles.css içindeki sayfa düzeni (wide: geniş, auth: üst menüsüz).
 const ROUTES = {
   "#/": { title: "Randevu al", view: bookingView, roles: ["guest", "customer"] },
   "#/randevularim": { title: "Randevularım", view: myAppointmentsView, roles: ["customer"] },
-  "#/admin/randevular": { title: "Tüm randevular", view: adminAppointmentsView, roles: ["admin"] },
-  "#/admin/yonetim": { title: "Yönetim", view: adminCatalogView, roles: ["admin"] },
-  "#/giris": { title: "Giriş yap", view: loginView, roles: ["guest"] },
-  "#/kayit": { title: "Kayıt ol", view: registerView, roles: ["guest"] },
+  "#/admin/randevular": { title: "Tüm randevular", view: adminAppointmentsView, roles: ["admin"], layout: "wide" },
+  "#/admin/yonetim": { title: "Yönetim", view: adminCatalogView, roles: ["admin"], layout: "wide" },
+  "#/giris": { title: "Giriş yap", view: loginView, roles: ["guest"], layout: "auth" },
+  "#/kayit": { title: "Kayıt ol", view: registerView, roles: ["guest"], layout: "auth" },
 };
 
 const main = document.querySelector("#main");
@@ -63,7 +64,7 @@ function renderNav(activeHash) {
       class: "nav-link",
       click: () => {
         logout();
-        forgetPendingBooking();
+        resetBooking();
         navigate("#/");
       },
     },
@@ -80,6 +81,7 @@ function render() {
   }
   const route = ROUTES[hash];
   document.title = `${route.title} | Berber Randevu`;
+  document.body.dataset.layout = route.layout ?? "default";
   renderNav(hash);
   main.replaceChildren(route.view({ user: currentUser(), navigate }));
   window.scrollTo(0, 0);
@@ -102,7 +104,6 @@ async function start() {
 window.addEventListener("session-expired", () => {
   const wasLoggedIn = currentUser() !== null;
   logout();
-  forgetPendingBooking();
   showToast("Oturumunun süresi doldu. Lütfen tekrar giriş yap.", "error");
   if (wasLoggedIn) {
     navigate("#/giris");

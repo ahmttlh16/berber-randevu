@@ -9,6 +9,8 @@ const dayFormat = new Intl.DateTimeFormat("tr-TR", {
   year: "numeric",
   weekday: "long",
 });
+const dayMonthFormat = new Intl.DateTimeFormat("tr-TR", { timeZone: TIME_ZONE, day: "numeric", month: "long" });
+const weekdayFormat = new Intl.DateTimeFormat("tr-TR", { timeZone: TIME_ZONE, weekday: "short" });
 const timeFormat = new Intl.DateTimeFormat("tr-TR", {
   timeZone: TIME_ZONE,
   hour: "2-digit",
@@ -24,6 +26,17 @@ const dateParts = new Intl.DateTimeFormat("en-US", {
 
 export function formatDay(value) {
   return dayFormat.format(new Date(value));
+}
+
+/** YYYY-AA-GG biçimindeki günün gösterimleri. Öğle saati, günün kaymasını önler. */
+export function describeDate(date) {
+  const noon = new Date(`${date}T12:00:00Z`);
+  return {
+    full: dayFormat.format(noon),
+    dayMonth: dayMonthFormat.format(noon),
+    weekday: weekdayFormat.format(noon),
+    number: String(noon.getUTCDate()),
+  };
 }
 
 export function formatTime(value) {

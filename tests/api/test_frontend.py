@@ -29,9 +29,19 @@ def test_home_page_is_served_with_security_headers(web: TestClient) -> None:
 
 def test_home_page_files_exist(web: TestClient) -> None:
     paths = re.findall(r'(?:href|src)="(/[^"]+)"', web.get("/").text)
-    assert len(paths) == 3
+    assert len(paths) == 4
     for path in paths:
         assert web.get(path).status_code == 200, path
+
+
+def test_fonts_in_stylesheet_are_served(web: TestClient) -> None:
+    fonts = re.findall(r'url\("([^"]+)"\)', web.get("/static/styles.css").text)
+    assert len(fonts) == 2
+    for font in fonts:
+        response = web.get(font)
+        assert response.status_code == 200, font
+        assert response.headers["content-type"] == "font/woff2"
+        assert response.content.startswith(b"wOF2")
 
 
 @pytest.mark.parametrize("script", SCRIPTS, ids=lambda path: path.name)

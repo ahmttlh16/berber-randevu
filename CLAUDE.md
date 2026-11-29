@@ -55,7 +55,7 @@ berber-randevu/
 │   │   ├── errors.py      # hata yakalayıcılar ve ortak hata biçimi
 │   │   └── routers/       # yalnızca HTTP katmanı
 │   ├── scripts/           # seed.py
-│   └── static/            # web arayüzü: index.html, styles.css, js/ (sayfalar js/views/ içinde)
+│   └── static/            # web arayüzü: index.html, styles.css, fonts/, js/ (sayfalar js/views/ içinde)
 ├── alembic/               # env.py, versions/
 ├── tests/                 # conftest.py, db_guard.py, factories.py, api/, services/
 ├── alembic.ini
@@ -99,6 +99,9 @@ berber-randevu/
 - Arayüz yalnızca mevcut API'yi kullanır. İş kuralları ve yetki backend'de denetlenir, arayüze taşınmaz.
 - Öğeler `ui.js` içindeki `el()` ile oluşturulur. API'den gelen metinler `innerHTML` ile eklenmez.
 - CSP nedeniyle satır içi script ve stil ile dış kaynak (CDN, font) kullanılmaz.
+- Renkler `styles.css` başındaki değişkenlerden alınır. Kırmızı, berber direği dışında yalnızca hata ve
+  iptallerde kullanılır. Yazı tipi Archivo'dur, `fonts/` klasöründen yüklenir ve `OFL.txt` silinmez.
+- Arayüzde backend'de olmayan özellikler (ör. hatırlatma, randevu kodu) gösterilmez.
 - API istekleri `api.js` içindeki `request()` ile yapılır. Hatalar Türkçe gösterilir.
 - Saatler `format.js` ile, cihazın değil İstanbul'un saatine göre gösterilir.
 - Değişiklikler mobil genişlikte (320 ve 390 px) ve masaüstünde tarayıcıda denenir. Denemeler asıl

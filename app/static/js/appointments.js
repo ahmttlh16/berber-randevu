@@ -1,4 +1,4 @@
-// Müşteri ve admin sayfalarının ortak kullandığı randevu kartı ve iptal işlemi
+// Müşteri ve admin sayfalarının ortak kullandığı randevu bilgileri ve iptal işlemi
 
 import { request } from "./api.js";
 import { formatDay, formatPrice, formatTime } from "./format.js";
@@ -19,7 +19,22 @@ export function isUpcoming(appointment) {
   return appointment.status === "confirmed" && new Date(appointment.ends_at) > new Date();
 }
 
-function statusBadge(appointment) {
+/** Randevunun ekranda gösterilecek metinleri */
+export function describeAppointment(appointment, names) {
+  const starts = formatTime(appointment.starts_at);
+  const ends = formatTime(appointment.ends_at);
+  return {
+    day: formatDay(appointment.starts_at),
+    starts,
+    ends,
+    hours: `${starts}–${ends}`,
+    barber: names.barber(appointment.barber_id),
+    service: names.service(appointment.service_id),
+    price: formatPrice(appointment.price),
+  };
+}
+
+export function statusBadge(appointment) {
   if (appointment.status === "cancelled") {
     return el("span", { class: "badge cancelled" }, "İptal edildi");
   }
@@ -30,13 +45,13 @@ function statusBadge(appointment) {
   return el("span", { class: "badge" }, started ? "Devam ediyor" : "Onaylı");
 }
 
-export function appointmentCard(appointment, { names, onChange, showCustomer = false }) {
-  const day = formatDay(appointment.starts_at);
-  const hours = `${formatTime(appointment.starts_at)}–${formatTime(appointment.ends_at)}`;
-  const barber = names.barber(appointment.barber_id);
-  const service = names.service(appointment.service_id);
+/** İptal düğmesini, randevu başladıysa veya iptal edildiyse null döndürür. */
+export function cancelButton(appointment, { names, onChange }) {
   // 2 saat kuralını backend denetler, düğme başlamamış bütün randevularda görünür.
-  const canTryCancel = appointment.status === "confirmed" && new Date(appointment.starts_at) > new Date();
+  if (appointment.status !== "confirmed" || new Date(appointment.starts_at) <= new Date()) {
+    return null;
+  }
+  const { day, hours, barber, service } = describeAppointment(appointment, names);
 
   async function cancel(event) {
     const button = event.currentTarget;
@@ -64,30 +79,13 @@ export function appointmentCard(appointment, { names, onChange, showCustomer = f
   }
 
   return el(
-    "li",
-    { class: "card appointment" },
-    el(
-      "div",
-      { class: "appointment-info" },
-      el("p", { class: "appointment-time" }, `${day}, `, el("span", { class: "nowrap" }, hours)),
-      el("p", {}, `${service}, ${barber}`),
-      el(
-        "p",
-        { class: "muted" },
-        [
-          formatPrice(appointment.price),
-          showCustomer ? `Müşteri no: ${appointment.customer_id}` : null,
-          showCustomer ? `Randevu no: ${appointment.id}` : null,
-        ].filter(Boolean).join(", "),
-      ),
-    ),
-    el(
-      "div",
-      { class: "actions" },
-      statusBadge(appointment),
-      canTryCancel
-        ? el("button", { type: "button", class: "button danger", click: cancel }, "İptal et")
-        : null,
-    ),
+    "button",
+    {
+      type: "button",
+      class: "button danger",
+      "aria-label": `İptal et: ${day}, ${hours}, ${barber}`,
+      click: cancel,
+    },
+    "İptal et",
   );
 }

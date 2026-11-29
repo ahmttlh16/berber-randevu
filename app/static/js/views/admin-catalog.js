@@ -2,9 +2,9 @@
 
 import { ApiError, request } from "../api.js";
 import { formatPrice } from "../format.js";
-import { createForm, el, inputField, loadInto, pageIntro, selectField, showToast } from "../ui.js";
+import { avatar, createForm, el, inputField, loadInto, pageIntro, selectField, showToast } from "../ui.js";
+import { WEEKDAYS } from "../weekdays.js";
 
-const WEEKDAYS = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"];
 const SUNDAY = 6;
 const INCLUDE_INACTIVE = { auth: true, query: { include_inactive: true } };
 
@@ -16,29 +16,50 @@ const TIME_OPTIONS = Array.from({ length: 24 * 4 }, (_, index) => {
 });
 
 export function adminCatalogView() {
+  // Sekme değişince diğer formdaki bilgiler silinmez, bölüm yalnızca gizlenir.
+  const sections = [
+    { label: "Berberler", content: barberSection() },
+    { label: "Hizmetler", content: serviceSection() },
+  ];
+  const buttons = sections.map(({ label }, index) =>
+    el("button", { type: "button", class: "segment", click: () => show(index) }, label));
+
+  function show(selected) {
+    sections.forEach(({ content }, index) => {
+      content.hidden = index !== selected;
+      buttons[index].setAttribute("aria-pressed", String(index === selected));
+    });
+  }
+
+  show(0);
   return el(
     "section",
     { class: "view" },
-    pageIntro("Berberler ve hizmetler", "Eklediğin kayıtlar müşterilere hemen görünür."),
-    el("div", { class: "columns" }, barberSection(), serviceSection()),
+    el(
+      "div",
+      { class: "page-head" },
+      pageIntro("Berberler ve hizmetler", "Eklediğin kayıtlar müşterilere hemen görünür."),
+      el("div", { class: "segments" }, buttons),
+    ),
+    sections.map(({ content }) => content),
   );
 }
 
-function catalogSection({ title, createFields, emptyText, path, renderItem }) {
+function catalogSection({ listTitle, formTitle, createFields, emptyText, path, renderItem }) {
   const list = el("div");
   function reload() {
     return loadInto(list, async () => {
       const items = await request(path, INCLUDE_INACTIVE);
       if (items.length === 0) {
-        return el("p", { class: "muted" }, emptyText);
+        return el("p", { class: "panel-body muted" }, emptyText);
       }
       return el(
         "ul",
-        { class: "list simple-list" },
+        { class: "list joined" },
         items.map((item) =>
           el(
             "li",
-            {},
+            { class: "catalog-item" },
             renderItem(item),
             item.is_active ? null : el("span", { class: "badge neutral" }, "Pasif"),
           )),
@@ -46,15 +67,27 @@ function catalogSection({ title, createFields, emptyText, path, renderItem }) {
     });
   }
   reload();
-  return el("section", { class: "card stack" }, el("h2", {}, title), createFields(reload), list);
+
+  const panel = (title, content) =>
+    el("section", { class: "panel" }, el("h2", { class: "panel-title" }, title), content);
+  return el(
+    "div",
+    { class: "split" },
+    panel(listTitle, list),
+    panel(formTitle, el("div", { class: "panel-body" }, createFields(reload))),
+  );
 }
 
 function barberSection() {
   return catalogSection({
-    title: "Berber ekle",
+    listTitle: "Kayıtlı berberler",
+    formTitle: "Berber ekle",
     path: "/barbers",
     emptyText: "Henüz berber yok.",
-    renderItem: ({ full_name: name }) => el("span", {}, name),
+    renderItem: ({ full_name: name }) => [
+      avatar(name),
+      el("span", { class: "catalog-text" }, el("strong", {}, name)),
+    ],
     createFields: barberForm,
   });
 }
@@ -137,13 +170,19 @@ function barberForm(reload) {
         el("legend", {}, "Çalışma günleri"),
         el(
           "div",
-          { class: "checks" },
-          WEEKDAYS.map((day, index) =>
+          { class: "weekdays" },
+          WEEKDAYS.map(({ short, full }, index) =>
             el(
               "label",
-              { class: "check" },
-              el("input", { type: "checkbox", name: "weekday", value: index, checked: index !== SUNDAY }),
-              day,
+              { class: "weekday" },
+              el("input", {
+                type: "checkbox",
+                name: "weekday",
+                value: index,
+                checked: index !== SUNDAY,
+                "aria-label": full,
+              }),
+              el("span", { "aria-hidden": "true" }, short),
             )),
         ),
       ),
@@ -182,12 +221,18 @@ function normalizePrice(value) {
 
 function serviceSection() {
   return catalogSection({
-    title: "Hizmet ekle",
+    listTitle: "Kayıtlı hizmetler",
+    formTitle: "Hizmet ekle",
     path: "/services",
     emptyText: "Henüz hizmet yok.",
     renderItem: ({ name, duration_minutes: minutes, price }) => [
-      el("span", {}, name),
-      el("span", { class: "muted" }, `${minutes} dk, ${formatPrice(price)}`),
+      el(
+        "span",
+        { class: "catalog-text" },
+        el("strong", {}, name),
+        el("span", { class: "hint" }, `${minutes} dk`),
+      ),
+      el("strong", {}, formatPrice(price)),
     ],
     createFields: (reload) =>
       createForm({

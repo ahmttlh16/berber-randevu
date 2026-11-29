@@ -34,6 +34,15 @@ export function pageIntro(title, description) {
   );
 }
 
+/** Adın ve soyadın baş harfleri. Adın yanında göründüğü için ekran okuyucu okumaz. */
+export function avatar(name) {
+  const words = name.split(/\s+/).filter(Boolean);
+  const initials = [words[0], words.length > 1 ? words.at(-1) : ""]
+    .map((word) => [...(word ?? "")][0] ?? "")
+    .join("");
+  return el("span", { class: "avatar", "aria-hidden": "true" }, initials.toLocaleUpperCase("tr-TR"));
+}
+
 export function errorMessage(error) {
   if (!(error instanceof ApiError)) {
     console.error(error);
@@ -84,7 +93,7 @@ export function confirmAction({ title, details, confirmLabel, danger = false }) 
         "div",
         { class: "actions" },
         el("button", { class: "button", value: "cancel" }, "Vazgeç"),
-        el("button", { class: `button ${danger ? "danger" : "primary"}`, value: "confirm" }, confirmLabel),
+        el("button", { class: `button ${danger ? "danger solid" : "primary"}`, value: "confirm" }, confirmLabel),
       ),
     ),
   );

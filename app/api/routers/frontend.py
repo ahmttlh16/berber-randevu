@@ -12,6 +12,7 @@ STATIC_DIR = Path(__file__).resolve().parents[2] / "static"
 
 # Windows kayıt defteri .js için yanlış tür verebilir, tarayıcı da modülü çalıştırmaz.
 mimetypes.add_type("text/javascript", ".js")
+mimetypes.add_type("font/woff2", ".woff2")
 
 # Tarayıcı dosyayı saklayabilir ama her kullanımda güncel olup olmadığını sorar.
 CACHE_HEADERS = {"Cache-Control": "no-cache"}

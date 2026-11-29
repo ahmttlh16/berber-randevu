@@ -124,8 +124,8 @@ Swagger'da giriş yapmak için **Authorize** düğmesine basın, `username` alan
 
 Uygulama çalışırken http://127.0.0.1:8000/ adresini açın. Arayüz `DATABASE_URL` veritabanını kullanır, yapılan işlemler gerçek kayıt oluşturur.
 
-- **Misafir:** Berber, hizmet ve tarih seçip boş saatleri görür. Saate tıklayınca giriş veya kayıt sayfası açılır, sonra kaldığı yerden devam eder.
-- **Müşteri:** Boş bir saate tıklar ve onaylayarak randevu alır. **Randevularım** sayfasında yaklaşan, geçmiş ve iptal edilen randevularını görür, uygun olanları iptal eder.
+- **Misafir:** Berber, hizmet ve tarih seçip boş saatleri görür. Saat seçip onaylamak istediğinde giriş sayfası açılır. Giriş yapınca veya kayıt olunca seçimleri korunur, randevuyu yine kendisi onaylar.
+- **Müşteri:** Boş bir saat seçer, bilgileri randevu fişinde görür ve randevuyu orada onaylar. **Randevularım** sayfasında yaklaşan, geçmiş ve iptal edilen randevularını görür, uygun olanları iptal eder.
 - **Admin:** Admin hesabıyla giriş yapınca **Tüm randevular** ve **Yönetim** sayfaları açılır. Randevuları filtreler ve iptal eder, çalışma saatleriyle birlikte berber ve yeni hizmet ekler.
 
 Arayüzde bulunmayan işlemler (ör. izin ekleme, mevcut çalışma saatlerini değiştirme, pasifleştirme) Swagger üzerinden yapılabilir. API randevularla birlikte müşteri adını döndürmediği için admin sayfasında müşteri numarası görünür. Müşteri, pasif berber ve hizmetlerin adı yerine numarasını görür.
@@ -346,6 +346,7 @@ Eşzamanlılık testleri ayrı bağlantılar ve gerçek commit'ler kullanır. Ç
 - **İş kuralları:** Kuralları ve yetkileri her istekte API denetler. Arayüz yalnızca kullanıcıya uygun sayfaları gösterir, 30 günlük takvim sınırı gibi kolaylıklar sağlar ve API'nin mesajlarını iletir.
 - **Oturum:** Token `sessionStorage` içinde tutulur. Sayfa yenilenince oturum korunur, sekme kapatılınca sona erer. Token'ın süresi dolunca kullanıcıdan yeniden giriş yapması istenir.
 - **Güvenlik:** API'den gelen metinler HTML olarak yorumlanmaz. Content Security Policy, yalnızca bu sunucudaki script'lere izin verir.
+- **Yazı tipi:** Archivo, dış bir siteye istek gönderilmeden `app/static/fonts/` klasöründen yüklenir. Lisansı (SIL Open Font License 1.1) aynı klasördeki `OFL.txt` dosyasındadır.
 
 ### Proje yapısı
 

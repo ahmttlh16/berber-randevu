@@ -1,7 +1,54 @@
 // Giriş ve kayıt sayfaları
 
 import { login, register } from "../session.js";
-import { createForm, el, inputField, pageIntro } from "../ui.js";
+import { createForm, el, inputField } from "../ui.js";
+
+function authLayout({ title, activeHash, form }) {
+  const tab = (hash, label) =>
+    el("a", { class: "segment", href: hash, "aria-current": hash === activeHash ? "page" : null }, label);
+
+  return el(
+    "div",
+    { class: "auth" },
+    el(
+      "aside",
+      { class: "auth-brand" },
+      el("span", { class: "auth-pole", "aria-hidden": "true" }),
+      el(
+        "div",
+        { class: "auth-text" },
+        el("a", { class: "brand", href: "#/" }, "Berber Randevu"),
+        el(
+          "div",
+          {},
+          el("p", { class: "auth-slogan" }, "Berberini seç, saatini ayır."),
+          el(
+            "p",
+            { class: "auth-description" },
+            "Boş saatleri gör, randevunu al. Gerekirse başlangıcına 2 saat kalana kadar iptal et.",
+          ),
+        ),
+        el("a", { class: "auth-link", href: "#/" }, "Boş saatlere bak"),
+      ),
+    ),
+    el(
+      "section",
+      { class: "auth-content" },
+      el(
+        "div",
+        { class: "auth-form" },
+        el(
+          "div",
+          { class: "segments" },
+          tab("#/giris", "Giriş yap"),
+          tab("#/kayit", "Kayıt ol"),
+        ),
+        el("h1", { tabindex: "-1" }, title),
+        form,
+      ),
+    ),
+  );
+}
 
 export function loginView({ navigate }) {
   const form = createForm({
@@ -15,13 +62,7 @@ export function loginView({ navigate }) {
       navigate("#/");
     },
   });
-  return el(
-    "section",
-    { class: "view narrow" },
-    pageIntro("Giriş yap", "Randevu almak ve randevularını görmek için giriş yap."),
-    el("div", { class: "card" }, form),
-    el("p", {}, "Hesabın yok mu? ", el("a", { href: "#/kayit" }, "Kayıt ol")),
-  );
+  return authLayout({ title: "Hesabına giriş yap", activeHash: "#/giris", form });
 }
 
 export function registerView({ navigate }) {
@@ -58,11 +99,5 @@ export function registerView({ navigate }) {
       navigate("#/");
     },
   });
-  return el(
-    "section",
-    { class: "view narrow" },
-    pageIntro("Kayıt ol", "Hesabını oluştur, hemen randevu al."),
-    el("div", { class: "card" }, form),
-    el("p", {}, "Zaten hesabın var mı? ", el("a", { href: "#/giris" }, "Giriş yap")),
-  );
+  return authLayout({ title: "Yeni hesap oluştur", activeHash: "#/kayit", form });
 }
