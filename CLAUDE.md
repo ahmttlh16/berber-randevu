@@ -3,8 +3,9 @@
 FastAPI + PostgreSQL (Neon) ile berber randevu API'si. Geliştirme ortamı Windows ve PowerShell.
 Docker kullanılmaz, yerel PostgreSQL yoktur.
 
-> Durum: Adım 2 (altyapı, `/health`) ve Adım 3 (modeller, ilk migration) tamamlandı. Aşağıdaki yapı hedeftir, bazı dosyalar
-> sonraki adımlarda eklenecek. Kullanıcı istemeden sonraki adıma geçme.
+> Durum: Adım 2 (altyapı), Adım 3 (modeller, ilk migration) ve Adım 4 (kimlik doğrulama, admin yönetimi,
+> seed, testler) tamamlandı. Randevu ve boş saat endpoint'leri henüz yok.
+> Kullanıcı istemeden sonraki adıma geçme.
 
 ## Gizli bilgiler
 
@@ -23,6 +24,8 @@ Docker kullanılmaz, yerel PostgreSQL yoktur.
 | `DATABASE_URL` | Uygulamanın Neon veritabanı (zorunlu) |
 | `TEST_DATABASE_URL` | Test veritabanı (yalnızca testlerde zorunlu) |
 | `JWT_SECRET_KEY` | JWT imza anahtarı (zorunlu, en az 32 bayt rastgele) |
+| `ADMIN_EMAIL` | Seed ile eklenen adminin e-postası (varsayılan `admin@example.com`) |
+| `ADMIN_PASSWORD` | Seed ile eklenen adminin şifresi (yalnızca seed için zorunlu, 8-128 karakter) |
 
 ## Teknoloji yığını
 
@@ -43,16 +46,16 @@ Docker kullanılmaz, yerel PostgreSQL yoktur.
 berber-randevu/
 ├── app/
 │   ├── main.py            # FastAPI uygulaması, router ve hata yakalayıcı kayıtları
-│   ├── core/              # config.py, database.py, security.py, exceptions.py
+│   ├── core/              # config.py, database.py, security.py, clock.py, exceptions.py
 │   ├── models/            # SQLModel tabloları
 │   ├── schemas/           # istek/yanıt şemaları
 │   ├── services/          # tüm iş mantığı
 │   ├── api/
 │   │   ├── deps.py        # oturum, geçerli kullanıcı ve admin bağımlılıkları
 │   │   └── routers/       # yalnızca HTTP katmanı
-│   └── scripts/           # create_admin.py
+│   └── scripts/           # seed.py
 ├── alembic/               # env.py, versions/
-├── tests/                 # conftest.py, api/, services/
+├── tests/                 # conftest.py, db_guard.py, api/, services/
 ├── alembic.ini
 ├── pytest.ini
 ├── requirements.txt
@@ -76,7 +79,13 @@ berber-randevu/
 - İlişki içeren model dosyalarında `from __future__ import annotations` kullanılmaz (SQLModel ilişkilerini bozar).
 - Endpoint'ler ve veritabanı erişimi senkrondur (`def`, `Session`). Async psycopg, Windows'un varsayılan
   `ProactorEventLoop`'u ile çalışmaz.
-- Kod tanımlayıcıları İngilizce, kullanıcıya dönen hata mesajları Türkçedir.
+- Yönetim endpoint'leri, tamamı `require_admin` isteyen `admin_router`'lara eklenir. Yeni bir yönetim
+  endpoint'i `tests/api/test_permissions.py` listesine de eklenir.
+- İstek şemaları `RequestModel`, yanıt şemaları `ResponseModel` sınıfından türetilir. Doğrulama hataları
+  gönderilen değerleri (ör. şifreyi) yanıtta geri döndürmez.
+- İş kurallarında şu anki zaman `clock.utc_now()` ile alınır, testler saati burada sabitler.
+- Kod tanımlayıcıları İngilizce, uygulamanın hata mesajları Türkçedir. Pydantic'in standart doğrulama
+  mesajları İngilizce kalır.
 
 ## Veritabanı kuralları
 
@@ -140,15 +149,15 @@ py -3.13 -m venv .venv
 .\.venv\Scripts\python.exe -m alembic revision --autogenerate -m "aciklama"
 .\.venv\Scripts\python.exe -m alembic upgrade head
 
-# İlk admin (DATABASE_URL'e yazar, parolayı gizli olarak sorar, kullanıcı kendisi çalıştırır)
-.\.venv\Scripts\python.exe -m app.scripts.create_admin
+# Başlangıç verileri (DATABASE_URL'e yazar, kullanıcı kendisi çalıştırır, tekrar çalıştırılabilir)
+.\.venv\Scripts\python.exe -m app.scripts.seed
 
 # Uygulama (Swagger: http://127.0.0.1:8000/docs)
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
 
 # Testler (yalnızca TEST_DATABASE_URL)
 .\.venv\Scripts\python.exe -m pytest
-.\.venv\Scripts\python.exe -m pytest tests/api/test_appointments.py -v
+.\.venv\Scripts\python.exe -m pytest tests/api/test_auth.py -v
 ```
 
 ## Çalışma şekli

@@ -17,7 +17,12 @@ class Barber(BaseTable, table=True):
     is_active: bool = Field(default=True)
 
     working_hours: list["WorkingHour"] = Relationship(
-        back_populates="barber", cascade_delete=True, passive_deletes=True
+        back_populates="barber",
+        cascade_delete=True,
+        passive_deletes=True,
+        sa_relationship_kwargs={
+            "order_by": "(WorkingHour.weekday, WorkingHour.start_time)"
+        },
     )
     time_offs: list["TimeOff"] = Relationship(
         back_populates="barber", cascade_delete=True, passive_deletes=True

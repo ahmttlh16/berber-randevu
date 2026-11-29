@@ -27,6 +27,9 @@ class Settings(BaseSettings):
     database_url: SecretStr
     test_database_url: SecretStr | None = None
     jwt_secret_key: SecretStr
+    # Yalnızca seed script'i kullanır, script bu değerleri kendisi doğrular.
+    admin_email: str = "admin@example.com"
+    admin_password: SecretStr | None = None
 
     @field_validator("database_url", "test_database_url")
     @classmethod

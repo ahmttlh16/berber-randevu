@@ -1,9 +1,11 @@
-from datetime import UTC, datetime
+from datetime import datetime
 from enum import StrEnum
 
 from sqlalchemy import DateTime, func
 from sqlalchemy import Enum as SAEnum
 from sqlmodel import Field, SQLModel
+
+from app.core.clock import utc_now
 
 # Constraint adları her ortamda aynı olur, migration ve hata yakalamada bunlara güvenilir.
 SQLModel.metadata.naming_convention = {
@@ -13,10 +15,6 @@ SQLModel.metadata.naming_convention = {
     "fk": "fk_%(table_name)s_%(column_0_name)s_%(referred_table_name)s",
     "pk": "pk_%(table_name)s",
 }
-
-
-def utc_now() -> datetime:
-    return datetime.now(UTC)
 
 
 def varchar_enum(enum_class: type[StrEnum]) -> SAEnum:
