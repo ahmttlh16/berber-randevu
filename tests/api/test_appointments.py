@@ -30,6 +30,7 @@ from tests.factories import (
     at,
     booking_body,
     build_appointment,
+    record_id,
 )
 
 URL = "/api/v1/appointments"
@@ -107,6 +108,40 @@ def test_overlap_is_rejected_and_adjacent_is_accepted(
     assert book(client, shop, other_headers, at(9, 45)) == 409
     assert book(client, shop, other_headers, at(9, 30)) == 201
     assert book(client, shop, other_headers, at(10, 30)) == 201
+
+
+@pytest.mark.parametrize("skip_service_check", [False, True])
+def test_partial_overlap_with_45_minute_appointment_is_rejected(
+    client: TestClient,
+    session: Session,
+    shop: Shop,
+    headers: Headers,
+    monkeypatch: pytest.MonkeyPatch,
+    skip_service_check: bool,
+) -> None:
+    """10:00-10:45 doluyken 10:30 reddedilir, 10:45 kabul edilir."""
+    long_service = Service(
+        name="45 dakikalık hizmet", duration_minutes=45, price=Decimal("150.00")
+    )
+    session.add(long_service)
+    session.flush()
+    long_shop = Shop(shop.barber_id, record_id(long_service))
+    session.commit()
+    if skip_service_check:
+        # Çakışmayı yalnızca veritabanı constraint'i engeller.
+        monkeypatch.setattr(availability, "find_slot_problem", lambda *_: None)
+
+    response = client.post(URL, json=booking_body(long_shop, at(10)), headers=headers)
+    assert response.status_code == 201
+    assert response.json()["ends_at"] == "2030-01-14T10:45:00+03:00"
+
+    other_headers = auth_headers(add_user(session))
+    response = client.post(
+        URL, json=booking_body(shop, at(10, 30)), headers=other_headers
+    )
+    assert response.status_code == 409
+    assert response.json()["detail"] == "Seçilen saat dolu"
+    assert book(client, shop, other_headers, at(10, 45)) == 201
 
 
 def test_customer_can_book_two_barbers_at_same_time(
