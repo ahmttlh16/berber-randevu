@@ -1,9 +1,9 @@
-# Berber Randevu Sistemi: Backend
+# Berber Randevu Sistemi
 
-FastAPI + PostgreSQL (Neon) ile berber randevu API'si. Geliştirme ortamı Windows ve PowerShell.
+FastAPI + PostgreSQL (Neon) ile berber randevu API'si ve web arayüzü. Geliştirme ortamı Windows ve PowerShell.
 Docker kullanılmaz, yerel PostgreSQL yoktur.
 
-> Durum: proje tamamlandı, planlanan endpoint'lerin hepsi yazıldı. Kurulum ve kullanım `README.md`
+> Durum: API ve web arayüzü tamamlandı. Kurulum ve kullanım `README.md`
 > içindedir. Kullanıcı istemeden yeni özellik ekleme.
 
 ## Gizli bilgiler
@@ -31,6 +31,7 @@ Docker kullanılmaz, yerel PostgreSQL yoktur.
 - Python 3.13, FastAPI, Uvicorn
 - SQLModel (SQLAlchemy 2), Alembic, psycopg 3 (`psycopg[binary]`)
 - pydantic-settings
+- Web arayüzü: HTML, sade CSS ve JavaScript modülleri (Node.js, build aracı veya CDN kullanılmaz)
 - Yardımcı paketler: PyJWT, `pwdlib[argon2]` (parola hash), `email-validator`,
   `python-multipart` (login formu), `tzdata` (Windows'ta `zoneinfo` için gerekli)
 - Test: pytest, httpx (FastAPI `TestClient` üzerinden)
@@ -53,7 +54,8 @@ berber-randevu/
 │   │   ├── deps.py        # oturum, geçerli kullanıcı, müşteri ve admin bağımlılıkları
 │   │   ├── errors.py      # hata yakalayıcılar ve ortak hata biçimi
 │   │   └── routers/       # yalnızca HTTP katmanı
-│   └── scripts/           # seed.py
+│   ├── scripts/           # seed.py
+│   └── static/            # web arayüzü: index.html, styles.css, js/ (sayfalar js/views/ içinde)
 ├── alembic/               # env.py, versions/
 ├── tests/                 # conftest.py, db_guard.py, factories.py, api/, services/
 ├── alembic.ini
@@ -91,6 +93,16 @@ berber-randevu/
   Yeni endpoint'ler döndürebilecekleri hataları `responses=error_responses(...)` ile belirtir.
 - Kod tanımlayıcıları İngilizce, hata mesajları Türkçedir. Yeni bir Pydantic doğrulama türü
   kullanılırsa mesajı `api/errors.py` içine eklenir.
+
+## Web arayüzü kuralları
+
+- Arayüz yalnızca mevcut API'yi kullanır. İş kuralları ve yetki backend'de denetlenir, arayüze taşınmaz.
+- Öğeler `ui.js` içindeki `el()` ile oluşturulur. API'den gelen metinler `innerHTML` ile eklenmez.
+- CSP nedeniyle satır içi script ve stil ile dış kaynak (CDN, font) kullanılmaz.
+- API istekleri `api.js` içindeki `request()` ile yapılır. Hatalar Türkçe gösterilir.
+- Saatler `format.js` ile, cihazın değil İstanbul'un saatine göre gösterilir.
+- Değişiklikler mobil genişlikte (320 ve 390 px) ve masaüstünde tarayıcıda denenir. Denemeler asıl
+  veritabanına kayıt eklememelidir.
 
 ## Veritabanı kuralları
 
@@ -157,7 +169,7 @@ py -3.13 -m venv .venv
 # Başlangıç verileri (DATABASE_URL'e yazar, kullanıcı kendisi çalıştırır, tekrar çalıştırılabilir)
 .\.venv\Scripts\python.exe -m app.scripts.seed
 
-# Uygulama (Swagger: http://127.0.0.1:8000/docs)
+# Uygulama (arayüz: http://127.0.0.1:8000/, Swagger: http://127.0.0.1:8000/docs)
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
 
 # Testler (yalnızca TEST_DATABASE_URL)

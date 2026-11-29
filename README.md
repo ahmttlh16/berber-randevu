@@ -1,11 +1,12 @@
 # Berber Randevu Sistemi
 
-Berber dükkânları için geliştirilmiş bir randevu API'si. Müşteriler kayıt olur, berberlerin boş saatlerini görür, randevu alır ve iptal eder. Admin ise berberleri, hizmetleri, çalışma saatlerini ve izinleri yönetir.
+Berber dükkânları için geliştirilmiş, web arayüzlü bir randevu sistemi. Müşteriler kayıt olur, berberlerin boş saatlerini görür, randevu alır ve iptal eder. Admin ise berberleri, hizmetleri, çalışma saatlerini ve izinleri yönetir.
 
-Aynı berberin onaylı randevularının çakışması, istekler aynı anda gelse bile **PostgreSQL tarafından** engellenir. Proje yalnızca backend'den oluşur. API, tarayıcıda Swagger arayüzüyle denenebilir.
+Aynı berberin onaylı randevularının çakışması, istekler aynı anda gelse bile **PostgreSQL tarafından** engellenir. Web arayüzünü ve API'yi aynı FastAPI uygulaması sunar. API, tarayıcıda Swagger arayüzüyle de denenebilir.
 
 ## Özellikler
 
+- **Web arayüzü:** Türkçe, mobil uyumlu müşteri ve admin sayfaları
 - **Hesaplar:** Kayıt, giriş (JWT), Argon2 ile şifre hash'leme, müşteri ve admin rolleri
 - **Berberler:** Günlere göre çalışma saatleri, gün içi mola ve tam gün izinler
 - **Hizmetler:** Süre (dakika) ve fiyat
@@ -29,6 +30,7 @@ Aynı berberin onaylı randevularının çakışması, istekler aynı anda gelse
 |---|---|
 | Dil ve API | Python 3.13, FastAPI, Uvicorn |
 | Veritabanı | PostgreSQL (Neon), psycopg 3 |
+| Web arayüzü | HTML, CSS ve JavaScript (Node.js veya build aracı gerekmez) |
 | ORM ve migration | SQLModel, SQLAlchemy 2, Alembic |
 | Ayarlar ve doğrulama | pydantic-settings, Pydantic |
 | Güvenlik | PyJWT, pwdlib (Argon2) |
@@ -112,10 +114,21 @@ Tabloları, `btree_gist` eklentisini ve çakışma kuralını `DATABASE_URL` ver
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
 ```
 
+- **Web arayüzü: http://127.0.0.1:8000/**
 - Swagger arayüzü: http://127.0.0.1:8000/docs
 - Durum kontrolü: http://127.0.0.1:8000/health
 
 Swagger'da giriş yapmak için **Authorize** düğmesine basın, `username` alanına e-posta adresinizi yazın. Uygulamayı `Ctrl+C` ile durdurabilirsiniz.
+
+## Web arayüzü
+
+Uygulama çalışırken http://127.0.0.1:8000/ adresini açın. Arayüz `DATABASE_URL` veritabanını kullanır, yapılan işlemler gerçek kayıt oluşturur.
+
+- **Misafir:** Berber, hizmet ve tarih seçip boş saatleri görür. Saate tıklayınca giriş veya kayıt sayfası açılır, sonra kaldığı yerden devam eder.
+- **Müşteri:** Boş bir saate tıklar ve onaylayarak randevu alır. **Randevularım** sayfasında yaklaşan, geçmiş ve iptal edilen randevularını görür, uygun olanları iptal eder.
+- **Admin:** Admin hesabıyla giriş yapınca **Tüm randevular** ve **Yönetim** sayfaları açılır. Randevuları filtreler ve iptal eder, çalışma saatleriyle birlikte berber ve yeni hizmet ekler.
+
+Arayüzde bulunmayan işlemler (ör. izin ekleme, mevcut çalışma saatlerini değiştirme, pasifleştirme) Swagger üzerinden yapılabilir. API randevularla birlikte müşteri adını döndürmediği için admin sayfasında müşteri numarası görünür. Müşteri, pasif berber ve hizmetlerin adı yerine numarasını görür.
 
 ## Testler
 
@@ -327,6 +340,13 @@ Eşzamanlılık testleri ayrı bağlantılar ve gerçek commit'ler kullanır. Ç
 - **Yanıtlar:** Anlar İstanbul saatiyle ve UTC farkıyla döner (ör. `+03:00`).
 - **Testler:** İş kuralları şu anki zamanı `clock.utc_now()` ile alır. Zamana bağlı testler saati burada sabitler, böylece sonuçlar çalıştırıldıkları güne göre değişmez.
 
+### Web arayüzü
+
+- **Yapı:** Arayüz, tarayıcının doğrudan çalıştırdığı JavaScript modüllerinden oluşur. Sayfalar `#/randevularim` gibi adreslerle, sayfa yeniden yüklenmeden değişir.
+- **İş kuralları:** Kuralları ve yetkileri her istekte API denetler. Arayüz yalnızca kullanıcıya uygun sayfaları gösterir, 30 günlük takvim sınırı gibi kolaylıklar sağlar ve API'nin mesajlarını iletir.
+- **Oturum:** Token `sessionStorage` içinde tutulur. Sayfa yenilenince oturum korunur, sekme kapatılınca sona erer. Token'ın süresi dolunca kullanıcıdan yeniden giriş yapması istenir.
+- **Güvenlik:** API'den gelen metinler HTML olarak yorumlanmaz. Content Security Policy, yalnızca bu sunucudaki script'lere izin verir.
+
 ### Proje yapısı
 
 ```
@@ -337,7 +357,8 @@ app/
 ├── schemas/       İstek ve yanıt şemaları
 ├── services/      İş kuralları ve transaction'lar
 ├── api/           Router'lar, bağımlılıklar ve hata yakalayıcılar
-└── scripts/       Seed script'i
+├── scripts/       Seed script'i
+└── static/        Web arayüzü (HTML, CSS, JavaScript)
 alembic/           Veritabanı migration'ları
 tests/             API, servis ve eşzamanlılık testleri
 ```

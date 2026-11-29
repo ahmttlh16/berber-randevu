@@ -1,0 +1,564 @@
+:root {
+  color-scheme: light;
+  --ink: #172033;
+  --muted: #566177;
+  --page: #f3f5f9;
+  --surface: #fff;
+  --line: #d5dce7;
+  --control-line: #8290a6;
+  --primary: #1f3f75;
+  --primary-dark: #162f59;
+  --primary-soft: #e8eef8;
+  --danger: #b3252f;
+  --danger-soft: #fcebec;
+  --success: #1c6b45;
+  --success-soft: #e5f4ec;
+  --radius: 10px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font: 1rem/1.5 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  overflow-wrap: anywhere;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+h1 {
+  font-size: clamp(1.5rem, 5vw, 2rem);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+h1:focus {
+  outline: none;
+}
+
+h2 {
+  font-size: 1.15rem;
+}
+
+h3 {
+  font-size: 1rem;
+}
+
+a {
+  color: var(--primary);
+}
+
+:focus-visible {
+  outline: 3px solid #6f9be8;
+  outline-offset: 2px;
+}
+
+/* Üst bölüm */
+
+.site-header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+
+.pole {
+  height: 6px;
+  background: repeating-linear-gradient(
+    -45deg,
+    #c4313b 0 14px,
+    #fff 14px 28px,
+    #1f3f75 28px 42px,
+    #fff 42px 56px
+  );
+}
+
+.header-content,
+main {
+  width: min(100%, 60rem);
+  margin-inline: auto;
+  padding-inline: 1rem;
+}
+
+.header-content {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  padding-block: 0.5rem;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ink);
+  font-size: 1.15rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.nav-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 0.75rem;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.nav-link:hover {
+  background: var(--page);
+}
+
+.nav-link[aria-current="page"] {
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-weight: 600;
+}
+
+/* Sayfa */
+
+main {
+  padding-block: 1.5rem 5rem;
+}
+
+.view,
+.stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+}
+
+.view.narrow {
+  max-width: 27rem;
+  margin-inline: auto;
+}
+
+.page-intro {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.card {
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 1.25rem;
+}
+
+/* Formlar */
+
+form {
+  display: grid;
+  gap: 1rem;
+}
+
+.field {
+  display: grid;
+  align-content: start;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.field label,
+legend {
+  font-weight: 600;
+}
+
+.field-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: 1rem;
+}
+
+input:not([type="radio"], [type="checkbox"]),
+select {
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--control-line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+
+input[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
+input[type="checkbox"] {
+  width: 1.15rem;
+  height: 1.15rem;
+  accent-color: var(--primary);
+}
+
+.hint {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.field-error,
+.form-error {
+  color: var(--danger);
+  font-size: 0.95rem;
+}
+
+.form-error {
+  padding: 0.75rem;
+  border-radius: var(--radius);
+  background: var(--danger-soft);
+}
+
+fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  margin-bottom: 0.6rem;
+  padding: 0;
+}
+
+.checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+}
+
+/* Düğmeler */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 0.5rem 1.1rem;
+  border: 1px solid var(--control-line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.button:hover {
+  border-color: var(--ink);
+}
+
+.button.primary {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: #fff;
+}
+
+.button.primary:hover {
+  background: var(--primary-dark);
+}
+
+.button.danger {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.button.danger:hover {
+  background: var(--danger-soft);
+}
+
+.button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+/* Randevu alma */
+
+.choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 0.75rem;
+}
+
+.choice {
+  position: relative;
+  display: block;
+  cursor: pointer;
+}
+
+.choice input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.choice-body {
+  display: grid;
+  align-content: center;
+  min-height: 60px;
+  height: 100%;
+  padding: 0.65rem 0.9rem;
+  border: 1px solid var(--control-line);
+  border-radius: var(--radius);
+}
+
+.choice-title {
+  font-weight: 600;
+}
+
+.choice:hover .choice-body {
+  border-color: var(--primary);
+}
+
+.choice input:checked + .choice-body {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  box-shadow: inset 0 0 0 1px var(--primary);
+}
+
+.choice input:focus-visible + .choice-body {
+  outline: 3px solid #6f9be8;
+  outline-offset: 2px;
+}
+
+.date-field {
+  max-width: 18rem;
+}
+
+.slot-group {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.slots {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(5.25rem, 1fr));
+  gap: 0.6rem;
+}
+
+.slot {
+  padding-inline: 0.25rem;
+  border-color: var(--primary);
+  color: var(--primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.slot:hover {
+  background: var(--primary);
+  color: #fff;
+}
+
+/* Listeler */
+
+.list {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.appointment {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+}
+
+.appointment-info {
+  display: grid;
+  flex: 1 1 15rem;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.appointment-time {
+  font-weight: 700;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.simple-list {
+  gap: 0;
+}
+
+.simple-list li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  padding-block: 0.65rem;
+  border-top: 1px solid var(--line);
+}
+
+.badge {
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  background: var(--success-soft);
+  color: var(--success);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.badge.neutral {
+  background: var(--page);
+  color: var(--muted);
+}
+
+.badge.cancelled {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+/* Bildirimler ve onay penceresi */
+
+.notice {
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+  padding: 1rem;
+  border-radius: var(--radius);
+  background: var(--primary-soft);
+}
+
+.notice.error {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.toasts {
+  position: fixed;
+  z-index: 10;
+  right: 1rem;
+  bottom: 1rem;
+  left: 1rem;
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  pointer-events: none;
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: min(100%, 32rem);
+  padding: 0.35rem 0.35rem 0.35rem 1rem;
+  border-radius: var(--radius);
+  background: var(--success);
+  color: #fff;
+  box-shadow: 0 6px 20px rgb(23 32 51 / 25%);
+  pointer-events: auto;
+}
+
+.toast.error {
+  background: var(--danger);
+}
+
+.toast p {
+  flex: 1;
+  min-width: 0;
+}
+
+.toast-close {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: inherit;
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+dialog {
+  width: min(calc(100% - 2rem), 27rem);
+  padding: 1.25rem;
+  border: 0;
+  border-radius: 14px;
+  color: var(--ink);
+  box-shadow: 0 16px 48px rgb(23 32 51 / 30%);
+}
+
+dialog::backdrop {
+  background: rgb(23 32 51 / 55%);
+}
+
+dialog .actions {
+  justify-content: flex-end;
+}
+
+@media (min-width: 45rem) {
+  main {
+    padding-top: 2.5rem;
+  }
+
+  .card {
+    padding: 1.5rem;
+  }
+
+  .columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

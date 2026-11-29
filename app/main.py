@@ -4,7 +4,15 @@ from contextlib import asynccontextmanager
 from fastapi import APIRouter, FastAPI
 
 from app.api.errors import error_responses, register_error_handlers
-from app.api.routers import appointments, auth, barbers, health, services, users
+from app.api.routers import (
+    appointments,
+    auth,
+    barbers,
+    frontend,
+    health,
+    services,
+    users,
+)
 from app.core.database import get_engine
 
 
@@ -30,3 +38,5 @@ api_router.include_router(appointments.router)
 
 app.include_router(health.router)
 app.include_router(api_router)
+app.include_router(frontend.router)
+app.mount("/static", frontend.FrontendFiles(directory=frontend.STATIC_DIR))
