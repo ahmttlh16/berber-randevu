@@ -3,7 +3,7 @@
 FastAPI + PostgreSQL (Neon) ile berber randevu API'si. Geliştirme ortamı Windows ve PowerShell.
 Docker kullanılmaz, yerel PostgreSQL yoktur.
 
-> Durum: plan onaylandı, Adım 2 (altyapı ve `/health`) yazıldı. Aşağıdaki yapı hedeftir, bazı dosyalar
+> Durum: Adım 2 (altyapı, `/health`) ve Adım 3 (modeller, ilk migration) tamamlandı. Aşağıdaki yapı hedeftir, bazı dosyalar
 > sonraki adımlarda eklenecek. Kullanıcı istemeden sonraki adıma geçme.
 
 ## Gizli bilgiler
@@ -100,7 +100,7 @@ constraint'in yerine geçmez ve constraint kaldırılmaz:
 CONSTRAINT ex_appointments_barber_overlap EXCLUDE USING gist (
     barber_id WITH =,
     tstzrange(starts_at, ends_at, '[)') WITH &&
-) WHERE (status = 'booked')
+) WHERE (status = 'confirmed')
 ```
 
 - `[)` sayesinde 10:00-10:30 ve 10:30-11:00 randevuları çakışmaz. İptal edilen randevu saati kapatmaz.
