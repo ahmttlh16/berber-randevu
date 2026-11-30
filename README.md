@@ -6,16 +6,6 @@ Aynı berberin onaylı randevularının çakışması, istekler aynı anda gelse
 
 Proje şu anda canlı bir adreste yayınlanmıyor. Denemek için [kurulum adımlarını](#kurulum) izleyip kendi bilgisayarınızda çalıştırabilirsiniz.
 
-## Ekran görüntüleri
-
-### Swagger arayüzü
-
-![Swagger arayüzünde API endpoint'leri](docs/images/swagger.png)
-
-### Test sonuçları
-
-![pytest test sonuçları](docs/images/tests.png)
-
 ## Özellikler
 
 - **Web arayüzü:** Türkçe, mobil uyumlu müşteri ve admin sayfaları
@@ -456,7 +446,7 @@ app/
 ├── scripts/       Seed script'i
 └── static/        Web arayüzü (HTML, CSS, JavaScript)
 alembic/           Veritabanı migration'ları
-docs/              ER diyagramı ve ekran görüntüleri
+docs/              ER diyagramları
 tests/             API, servis ve eşzamanlılık testleri
 ```
 
