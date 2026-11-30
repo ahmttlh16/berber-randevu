@@ -4,6 +4,18 @@ Berber dükkânları için geliştirilmiş, web arayüzlü bir randevu sistemi. 
 
 Aynı berberin onaylı randevularının çakışması, istekler aynı anda gelse bile **PostgreSQL tarafından** engellenir. Web arayüzünü ve API'yi aynı FastAPI uygulaması sunar. API, tarayıcıda Swagger arayüzüyle de denenebilir.
 
+Proje şu anda canlı bir adreste yayınlanmıyor. Denemek için [kurulum adımlarını](#kurulum) izleyip kendi bilgisayarınızda çalıştırabilirsiniz.
+
+## Ekran görüntüleri
+
+### Swagger arayüzü
+
+![Swagger arayüzünde API endpoint'leri](docs/images/swagger.png)
+
+### Test sonuçları
+
+![pytest test sonuçları](docs/images/tests.png)
+
 ## Özellikler
 
 - **Web arayüzü:** Türkçe, mobil uyumlu müşteri ve admin sayfaları
@@ -108,21 +120,34 @@ Tabloları, `btree_gist` eklentisini ve çakışma kuralını `DATABASE_URL` ver
 
 Örnek verileri seed'den önce `app/services/seed.py` içinde değiştirebilirsiniz. Script tekrar çalıştırılırsa mevcut kayıtları değiştirmez. `.env` içindeki şifreyi değiştirmek de mevcut adminin şifresini güncellemez.
 
-### 6. Çalıştırma
+### 6. Yerel çalıştırma
+
+Uygulamayı başlatın:
 
 ```powershell
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
 ```
 
-- **Web arayüzü: http://127.0.0.1:8000/**
-- Swagger arayüzü: http://127.0.0.1:8000/docs
-- Durum kontrolü: http://127.0.0.1:8000/health
+Aşağıdaki adresler yalnızca kendi bilgisayarınızda, **uygulamayı çalıştırdıktan sonra** açılır:
+
+```text
+Web arayüzü:     http://127.0.0.1:8000/
+Swagger arayüzü: http://127.0.0.1:8000/docs
+Durum kontrolü:  http://127.0.0.1:8000/health
+```
+
+[Örnek istekleri](#örnek-istekler) denemek için, **uygulamayı çalıştırdıktan sonra** ikinci bir PowerShell penceresinde API adresini tanımlayın:
+
+<!-- ornek -->
+```powershell
+$api = "http://127.0.0.1:8000/api/v1"
+```
 
 Swagger'da giriş yapmak için **Authorize** düğmesine basın, `username` alanına e-posta adresinizi yazın. Uygulamayı `Ctrl+C` ile durdurabilirsiniz.
 
 ## Web arayüzü
 
-Uygulama çalışırken http://127.0.0.1:8000/ adresini açın. Arayüz `DATABASE_URL` veritabanını kullanır, yapılan işlemler gerçek kayıt oluşturur.
+Uygulamayı çalıştırdıktan sonra [Yerel çalıştırma](#6-yerel-çalıştırma) bölümündeki web arayüzü adresini açın. Arayüz `DATABASE_URL` veritabanını kullanır, yapılan işlemler gerçek kayıt oluşturur.
 
 - **Misafir:** Berber, hizmet ve tarih seçip boş saatleri görür. Saat seçip onaylamak istediğinde giriş sayfası açılır. Giriş yapınca veya kayıt olunca seçimleri korunur, randevuyu yine kendisi onaylar.
 - **Müşteri:** Boş bir saat seçer, bilgileri randevu fişinde görür ve randevuyu orada onaylar. **Randevularım** sayfasında yaklaşan, geçmiş ve iptal edilen randevularını görür, uygun olanları iptal eder.
@@ -176,13 +201,12 @@ Randevular `status` (`confirmed` veya `cancelled`), `date_from`, `date_to`, `lim
 
 ### Örnek istekler
 
-Uygulama çalışırken **ikinci bir PowerShell penceresinde** sırayla çalıştırın. Örnekler seed verilerini kullanır ve `DATABASE_URL` veritabanına **gerçek kayıt ekler**. Randevu sonda iptal edilir ama müşteri ve randevu kayıtları veritabanında kalır. Örnekleri tekrar çalıştırırken kayıt adımını atlayın, yoksa aynı e-posta için 409 alırsınız.
+Önce uygulamayı çalıştırın. Sonra [Yerel çalıştırma](#6-yerel-çalıştırma) bölümündeki gibi **ikinci bir PowerShell penceresinde** `$api` değişkenini tanımlayın ve örnekleri **aynı pencerede** sırayla çalıştırın. Örnekler seed verilerini kullanır ve `DATABASE_URL` veritabanına **gerçek kayıt ekler**. Randevu sonda iptal edilir ama müşteri ve randevu kayıtları veritabanında kalır. Örnekleri tekrar çalıştırırken kayıt adımını atlayın, yoksa aynı e-posta için 409 alırsınız.
 
 **1. Müşteri kaydı**
 
 <!-- ornek -->
 ```powershell
-$api = "http://127.0.0.1:8000/api/v1"
 $json = "application/json; charset=utf-8"
 
 $kayit = @{
@@ -293,6 +317,77 @@ Alan doğrulama hatalarına `errors` listesi de eklenir. Gönderilen değerler (
 
 Herkese açık ayrıntı ve boş saat adreslerinde pasif kayıtlar bulunamadı sayılır (404). Pasif bir berber veya hizmetle randevu oluşturmak ise 409 döner.
 
+## Veritabanı şeması
+
+Tablolar ve aralarındaki ilişkiler aşağıdadır. Silme kuralları ve diyagramda gösterilemeyen kısıtlar [ER diyagramı belgesinde](docs/er-diagram.md) açıklanır.
+
+```mermaid
+erDiagram
+    users ||--o{ appointments : "customer_id"
+    barbers ||--o{ appointments : "barber_id"
+    services ||--o{ appointments : "service_id"
+    barbers ||--o{ working_hours : "barber_id"
+    barbers ||--o{ time_offs : "barber_id"
+
+    users {
+        integer id PK
+        timestamptz created_at
+        varchar email UK "küçük harfli"
+        varchar full_name
+        varchar phone
+        varchar hashed_password "Argon2"
+        varchar role "customer veya admin"
+        boolean is_active
+    }
+
+    barbers {
+        integer id PK
+        timestamptz created_at
+        varchar full_name
+        boolean is_active
+    }
+
+    services {
+        integer id PK
+        timestamptz created_at
+        varchar name UK
+        integer duration_minutes "5-480 dakika"
+        numeric price "sıfır veya üzeri"
+        boolean is_active
+    }
+
+    appointments {
+        integer id PK
+        timestamptz created_at
+        integer customer_id FK
+        integer barber_id FK
+        integer service_id FK
+        timestamptz starts_at
+        timestamptz ends_at
+        numeric price "randevu alındığındaki fiyat"
+        varchar status "confirmed veya cancelled"
+        timestamptz cancelled_at "boş olabilir"
+    }
+
+    working_hours {
+        integer id PK
+        timestamptz created_at
+        integer barber_id FK
+        integer weekday "0 Pazartesi, 6 Pazar"
+        time start_time
+        time end_time
+    }
+
+    time_offs {
+        integer id PK
+        timestamptz created_at
+        integer barber_id FK
+        date start_date "izne dahil"
+        date end_date "izne dahil"
+        varchar reason "boş olabilir"
+    }
+```
+
 ## Teknik detaylar
 
 ### Çakışmaların exclusion constraint ile engellenmesi
@@ -361,6 +456,7 @@ app/
 ├── scripts/       Seed script'i
 └── static/        Web arayüzü (HTML, CSS, JavaScript)
 alembic/           Veritabanı migration'ları
+docs/              ER diyagramı ve ekran görüntüleri
 tests/             API, servis ve eşzamanlılık testleri
 ```
 
